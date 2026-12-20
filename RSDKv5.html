@@ -131,6 +131,59 @@
 		<progress id="progress" value="0" max="100" hidden="hidden"></progress>
 		<canvas id="canvas" onclick="window.focus();" oncontextmenu="event.preventDefault();"></canvas>
 		<textarea id="output" style="display: none;" rows="8"></textarea>
+<script>
+(function () {
+  const modName = "MyMod";
+  const modFiles = [
+    "mod.ini",
+    "Data/Sprites/Players/Sonic.bin",
+    "Data/Sprites/Players/SuperSonic.bin",
+    "Data/Sprites/Players/Sonic1.gif",
+    "Data/Sprites/Players/Sonic2.gif",
+    "Data/Sprites/Players/Sonic3.gif"
+  ];
+
+  window.Module = window.Module || {};
+  window.Module.preRun = window.Module.preRun || [];
+  window.Module.preRun.push(function () {
+    if (typeof FS === "undefined") {
+      console.error("FS is not available on Module.preRun");
+      return;
+    }
+    const ensureDir = (dir) => {
+      dir.split("/").reduce((acc, part) => {
+        if (!part) return acc;
+        const next = acc + "/" + part;
+        try { FS.mkdir(next); } catch (e) {}
+        return next;
+      }, "");
+    };
+
+    const cwd = (typeof FS.cwd === "function" ? FS.cwd() : "/").replace(/\/$/, "");
+    const roots = Array.from(new Set(["/mods", cwd + "/mods"]));
+    console.log("Mounting RSDKv5 mods into:", roots);
+
+    roots.forEach((modsRoot) => {
+      ensureDir(modsRoot + "/" + modName);
+      FS.writeFile(modsRoot + "/modconfig.ini", `[mods]\n${modName}=y\n`);
+
+      modFiles.forEach((relPath) => {
+        const fullPath = modsRoot + "/" + modName + "/" + relPath;
+        const parentDir = fullPath.slice(0, fullPath.lastIndexOf("/"));
+        const fileName = fullPath.slice(fullPath.lastIndexOf("/") + 1);
+        ensureDir(parentDir);
+        FS.createPreloadedFile(
+          parentDir,
+          fileName,
+          "mods/" + modName + "/" + relPath,
+          true,
+          false
+        );
+      });
+    });
+  });
+})();
+</script>
 
 		<script type="text/javascript">
 			if ('serviceWorker' in navigator) {
