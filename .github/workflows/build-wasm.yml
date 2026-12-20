@@ -1,0 +1,37 @@
+name: Build RSDKv5 WASM
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout your repo (for mods/)
+        uses: actions/checkout@v4
+        with:
+          path: site
+
+      - name: Clone RSDKv5-Decompilation recursively
+        run: |
+          REPO="RSDKModding/RSDKv5-Decompilation"
+          git clone --recursive "https://github.com{REPO}.git" decomp
+
+      - name: Setup Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: latest
+
+      - name: Configure and build with RETRO_MOD_LOADER=on
+        run: |
+          emcmake cmake -S decomp -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DRETRO_MOD_LOADER=on \
+            -DCMAKE_EXE_LINKER_FLAGS="-sALLOW_MEMORY_GROWTH=1 --preload-file ${GITHUB_WORKSPACE}/site/mods@/mods"
+          cmake --build build --parallel
+
+      - name: Upload build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: rsdkv5-wasm-build
+          path: build/
