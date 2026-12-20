@@ -13,9 +13,11 @@ jobs:
           path: site
 
       - name: Clone RSDKv5-Decompilation recursively
-        run: |
-          REPO="RSDKModding/RSDKv5-Decompilation"
-          git clone --recursive "https://github.com{REPO}.git" decomp
+        uses: actions/checkout@v4
+        with:
+          repository: RSDKModding/RSDKv5-Decompilation
+          submodules: recursive
+          path: decomp
 
       - name: Setup Emscripten
         uses: mymindstorm/setup-emsdk@v14
